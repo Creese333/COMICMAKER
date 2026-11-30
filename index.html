@@ -17,7 +17,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffd400,#1c1633);--dot:light-dark(#f0b400,#2b2350);--chrome:light-dark(#ffffff,#2a2347);--cink:light-dark(#111,#f5f2ff);--red:#e4252d;--blue:#1f6fe5;--yel:#ffd400;--k:#111}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0}
+html,body{height:100%;margin:0;touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{background:var(--bg) radial-gradient(var(--dot) 22%,transparent 25%) 0 0/14px 14px;color:var(--cink);font:16px/1.4 'Comic Neue',system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #app{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 header{display:flex;align-items:center;gap:8px;padding:8px 12px}
@@ -185,7 +185,7 @@ body.snapping .page[data-mast=candy] .mast{background:#ffb3d6}
 #popShare .btn{justify-content:flex-start;height:48px;flex-direction:row;font-size:16px}
 #linkBox{display:grid;gap:6px}
 #linkBox[hidden],#shareNote[hidden]{display:none}
-#linkTxt{width:100%;height:40px;border:2px solid var(--k);border-radius:8px;padding:0 8px;font:14px 'Comic Neue',sans-serif;background:var(--chrome);color:var(--cink);-webkit-user-select:text;user-select:text}
+#linkTxt{width:100%;height:40px;border:2px solid var(--k);border-radius:8px;padding:0 8px;font:16px 'Comic Neue',sans-serif;background:var(--chrome);color:var(--cink);-webkit-user-select:text;user-select:text}
 .pnote2{margin:0;font-size:14px;color:var(--cink)}
 #recBadge{display:none;background:#111;color:#fff;font-weight:700;font-size:14px;padding:6px 10px;border-radius:999px;align-items:center;gap:6px}
 #recBadge::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--red)}
@@ -203,7 +203,7 @@ body.snapping .panel.empty::before,body.snapping .chbox,body.snapping .kcur,body
 #busyX{margin:0 0 14px;max-height:52vh;overflow:auto}#busyX video{display:block;width:100%;max-height:40vh;background:#000;border-radius:10px}#busyX .pgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;margin-top:8px}#busyX .pgs img{width:100%;border:2px solid #111;border-radius:6px;-webkit-touch-callout:default}#busyX a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;margin-bottom:10px;background:#2bb24c;color:#fff}#busyX small{display:block;margin-top:8px;opacity:.75}
 #bringBack{color:var(--cink);font-weight:700}
 #bringBack summary{cursor:pointer;padding:6px 0}
-#pasteTxt{width:100%;height:90px;border:2px solid var(--k);border-radius:8px;font:12px monospace;-webkit-user-select:text;user-select:text;margin:6px 0;background:var(--chrome);color:var(--cink)}
+#pasteTxt{width:100%;height:90px;border:2px solid var(--k);border-radius:8px;font:16px monospace;-webkit-user-select:text;user-select:text;margin:6px 0;background:var(--chrome);color:var(--cink)}
 /* animation */
 #actbar{background:var(--chrome);border-top:4px solid var(--k);padding:8px 10px 4px;display:grid;gap:6px}
 #actbar[hidden],#actMain[hidden],#actHint[hidden]{display:none}
@@ -1274,6 +1274,29 @@ const stageRO=new ResizeObserver(()=>fit());stageRO.observe(stage);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fit());
 render();
 }
+</script>
+<script>
+/* No zooming on phones/iPads: iOS Safari ignores user-scalable=no, so block pinch,
+   double-tap and gesture zoom here, and snap back if the page ever gets zoomed. */
+(()=>{
+ const stop=e=>{e.preventDefault()};
+ ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,stop,{passive:false}));
+ document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale!==undefined&&e.scale!==1))e.preventDefault()},{passive:false});
+ document.addEventListener('dblclick',e=>{if(!(e.target.closest&&e.target.closest('[contenteditable],input,textarea')))e.preventDefault()},{passive:false});
+ const vp=document.querySelector('meta[name=viewport]'),base=vp&&vp.content;
+ const unzoom=()=>{
+  const v=window.visualViewport;
+  if(!vp||!v||v.scale<=1.01)return;
+  vp.content=base+',minimum-scale=1';
+  setTimeout(()=>{vp.content=base},300);
+  window.scrollTo(0,0);
+ };
+ if(window.visualViewport){
+  let tm;
+  visualViewport.addEventListener('resize',()=>{clearTimeout(tm);tm=setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('[contenteditable],input,textarea'))unzoom()},400)});
+ }
+ document.addEventListener('focusout',()=>setTimeout(unzoom,200));
+})();
 </script>
 </body>
 </html>
